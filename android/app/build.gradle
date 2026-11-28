@@ -1,61 +1,68 @@
-package com.davetchat.app;
+apply plugin: 'com.android.application'
 
-import android.content.Intent;
-import android.net.Uri;
-import android.webkit.JavascriptInterface;
-
-/** index.html-এর JavaScript থেকে window.DavetNative নামে ডাকা যায়। */
-public class DavetNative {
-    private final MainActivity act;
-
-    DavetNative(MainActivity a) { act = a; }
-
-    /** ফোনের FCM টোকেন (না থাকলে খালি; পরে 'davet-fcm-token' ইভেন্টে আসবে) */
-    @JavascriptInterface
-    public String getFcmToken() {
-        String t = AppState.token(act);
-        if (t.isEmpty()) act.fetchToken();
-        return t;
+android {
+    namespace "com.davetchat.app"
+    compileSdk rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "com.davetchat.app"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode (System.getenv("VERSION_CODE") ?: "1").toInteger()
+        versionName rootProject.file("../version.txt").exists() ? rootProject.file("../version.txt").text.trim() : "1.0.0"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
     }
-
-    /** অ্যাপ বন্ধ থাকা অবস্থায় Notification থেকে এলে কী করতে হবে: {"action":"answer|decline|open-chat","callId":"..","chatId":".."} */
-    @JavascriptInterface
-    public String consumePendingAction() {
-        AppState.pageReady = true;
-        return AppState.consumePending(act);
+    signingConfigs {
+        release {
+            if (System.getenv("KEYSTORE_PATH")) {
+                storeFile file(System.getenv("KEYSTORE_PATH"))
+                storePassword System.getenv("KEYSTORE_PASS")
+                keyAlias "davetchat"
+                keyPassword System.getenv("KEYSTORE_PASS")
+            }
+        }
     }
-
-    /** ফোনে ইনস্টল করা অ্যাপের ভার্সন (যেমন 1.0.0) */
-    @JavascriptInterface
-    public String getVersion() {
-        try { return act.getPackageManager().getPackageInfo(act.getPackageName(), 0).versionName; } catch (Exception e) { return "1.0.0"; }
+    buildTypes {
+        release {
+            if (System.getenv("KEYSTORE_PATH")) signingConfig signingConfigs.release
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
     }
+}
 
-    /** লিংক ব্রাউজারে খোলে (অ্যাপ থেকে বের না করে অ্যাপের ভেতরের পেজ ঠিক রেখে) */
-    @JavascriptInterface
-    public void openUrl(final String u) {
-        try {
-            if (u == null || !u.startsWith("https://")) return;
-            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(u));
-            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            act.startActivity(i);
-        } catch (Exception ignored) {}
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
     }
+}
 
-    @JavascriptInterface
-    public void dismissCall(String id) { NotifHelper.cancelCall(act); }
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    implementation "androidx.core:core:$androidxCoreVersion"
+    implementation platform('com.google.firebase:firebase-bom:33.1.2')
+    implementation 'com.google.firebase:firebase-messaging'
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
 
-    @JavascriptInterface
-    public void moveToBack() {
-        act.runOnUiThread(new Runnable() { @Override public void run() { act.moveTaskToBack(true); } });
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
     }
-
-    @JavascriptInterface
-    public boolean isForeground() { return AppState.foreground; }
-
-    /** কল-সংক্রান্ত অনুমতিগুলো (Notification, লক-স্ক্রিন কল, ব্যাটারি) আবার দেখাতে */
-    @JavascriptInterface
-    public void openCallSettings() {
-        act.runOnUiThread(new Runnable() { @Override public void run() { act.askPermissions(true); } });
-    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
 }
