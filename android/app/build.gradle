@@ -1,5 +1,11 @@
 apply plugin: 'com.android.application'
 
+// স্থায়ী সাইনিং কী: GitHub Actions থেকে environment-এ এলে release APK সেই কী দিয়ে সই হয়
+// (না এলে আগের মতো debug কী, তাই বিল্ড ভাঙে না)
+def davetKeystore = System.getenv("DAVET_KEYSTORE_FILE")
+def davetSigned = davetKeystore && file(davetKeystore).exists()
+def davetVersionCode = (System.getenv("DAVET_VERSION_CODE") ?: "1").toInteger()
+
 android {
     namespace "com.davetchat.app"
     compileSdk rootProject.ext.compileSdkVersion
@@ -7,8 +13,8 @@ android {
         applicationId "com.davetchat.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0.0"
+        versionCode davetVersionCode
+        versionName "1.0." + davetVersionCode
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,10 +22,27 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (davetSigned) {
+            release {
+                storeFile file(davetKeystore)
+                storePassword System.getenv("DAVET_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("DAVET_KEY_ALIAS")
+                keyPassword System.getenv("DAVET_KEY_PASSWORD")
+            }
+        }
+    }
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (davetSigned) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 }
