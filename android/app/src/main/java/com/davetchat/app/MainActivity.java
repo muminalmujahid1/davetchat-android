@@ -14,7 +14,9 @@ import android.os.Bundle;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.view.WindowManager;
+import android.webkit.ValueCallback;
 import android.webkit.WebView;
+import androidx.activity.OnBackPressedCallback;
 
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
@@ -44,6 +46,19 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         NotifHelper.ensureChannels(this);
+        // Back: আগে অ্যাপের ভেতরে পিছনে যাই (চ্যাট → লিস্ট); কিছু খোলা না থাকলে অ্যাপ ব্যাকগ্রাউন্ডে (বন্ধ নয়)
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() {
+                try {
+                    WebView w = getBridge().getWebView();
+                    w.evaluateJavascript("(function(){try{return window.__davetBack?String(window.__davetBack()):'false'}catch(e){return 'false'}})()", new ValueCallback<String>() {
+                        @Override public void onReceiveValue(String v) {
+                            if (v == null || !v.contains("true")) moveTaskToBack(true);
+                        }
+                    });
+                } catch (Exception e) { moveTaskToBack(true); }
+            }
+        });
         handleIntent(getIntent());
         fetchToken();
         startKeepAlive();
