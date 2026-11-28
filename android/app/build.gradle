@@ -1,68 +1,66 @@
-name: Build DavetChat APK
+apply plugin: 'com.android.application'
 
-on:
-  workflow_dispatch:
-  push:
-    branches: [ main, master ]
+android {
+    namespace "com.davetchat.app"
+    compileSdk rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "com.davetchat.app"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode (System.getenv("VERSION_CODE") ?: "1").toInteger()
+        versionName rootProject.file("../version.txt").exists() ? rootProject.file("../version.txt").text.trim() : "1.0.0"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+            ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        release {
+            if (System.getenv("KEYSTORE_PATH")) {
+                storeFile file(System.getenv("KEYSTORE_PATH"))
+                storePassword System.getenv("KEYSTORE_PASS")
+                keyAlias System.getenv("KEY_ALIAS")
+                keyPassword System.getenv("KEY_PASS")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (System.getenv("KEYSTORE_PATH")) signingConfig signingConfigs.release
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    implementation "androidx.core:core:$androidxCoreVersion"
+    implementation platform('com.google.firebase:firebase-bom:33.1.2')
+    implementation 'com.google.firebase:firebase-messaging'
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
 
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
+apply from: 'capacitor.build.gradle'
 
-      - name: Install dependencies
-        run: npm install
-
-      - name: Sync Capacitor
-        run: npx cap sync android
-
-      - name: Prepare signing key
-        env:
-          KS_B64: ${{ secrets.DAVET_KEYSTORE_BASE64 }}
-          KS_PASS: ${{ secrets.DAVET_KEYSTORE_PASSWORD }}
-        run: |
-          echo "SIGNED=0" >> "$GITHUB_ENV"
-          if [ -z "$KS_B64" ]; then
-            echo "::warning::DAVET_KEYSTORE_BASE64 secret নেই, debug APK বানানো হবে"
-            exit 0
-          fi
-          printf '%s' "$KS_B64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/davet.jks" || { echo "::warning::base64 ঠিক নয়"; exit 0; }
-          if keytool -list -keystore "$RUNNER_TEMP/davet.jks" -storepass "$KS_PASS" > "$RUNNER_TEMP/ks.txt" 2>&1; then
-            echo "SIGNED=1" >> "$GITHUB_ENV"
-            echo "Signing key OK"
-          else
-            echo "::warning::কী-স্টোর খোলা যায়নি, debug APK বানানো হবে"
-            head -3 "$RUNNER_TEMP/ks.txt"
-          fi
-
-      - name: Build APK
-        working-directory: android
-        env:
-          KEYSTORE_PATH: ${{ env.SIGNED == '1' && format('{0}/davet.jks', runner.temp) || '' }}
-          KEYSTORE_PASS: ${{ secrets.DAVET_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.DAVET_KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.DAVET_KEY_PASSWORD }}
-          VERSION_CODE: ${{ github.run_number }}
-        run: |
-          chmod +x gradlew
-          if [ "$SIGNED" = "1" ]; then ./gradlew assembleRelease --stacktrace
-          else ./gradlew assembleDebug --stacktrace; fi
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: DavetChat-APK
-          path: |
-            android/app/build/outputs/apk/release/app-release.apk
-            android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}
