@@ -64,6 +64,12 @@
                 android:value="chat_presence_and_calls" />
         </service>
 
+        <!-- কল চলার সময় অ্যাপ পেছনে গেলেও মাইক চালু রাখার সার্ভিস -->
+        <service
+            android:name=".CallService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -85,6 +91,7 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- অডিও/ভিডিও কলের জন্য -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
