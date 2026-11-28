@@ -1,11 +1,8 @@
 package com.davetchat.app;
 
-import android.Manifest;
 import android.content.Intent;
-import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.webkit.JavascriptInterface;
-
-import androidx.core.content.ContextCompat;
 
 /** index.html-এর JavaScript থেকে window.DavetNative নামে ডাকা যায়। */
 public class DavetNative {
@@ -28,6 +25,23 @@ public class DavetNative {
         return AppState.consumePending(act);
     }
 
+    /** ফোনে ইনস্টল করা অ্যাপের ভার্সন (যেমন 1.0.0) */
+    @JavascriptInterface
+    public String getVersion() {
+        try { return act.getPackageManager().getPackageInfo(act.getPackageName(), 0).versionName; } catch (Exception e) { return "1.0.0"; }
+    }
+
+    /** লিংক ব্রাউজারে খোলে (অ্যাপ থেকে বের না করে অ্যাপের ভেতরের পেজ ঠিক রেখে) */
+    @JavascriptInterface
+    public void openUrl(final String u) {
+        try {
+            if (u == null || !u.startsWith("https://")) return;
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(u));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            act.startActivity(i);
+        } catch (Exception ignored) {}
+    }
+
     @JavascriptInterface
     public void dismissCall(String id) { NotifHelper.cancelCall(act); }
 
@@ -38,21 +52,6 @@ public class DavetNative {
 
     @JavascriptInterface
     public boolean isForeground() { return AppState.foreground; }
-
-    /** কল শুরু (on=true) ও শেষ (on=false): কল চলাকালীন অ্যাপ পেছনে গেলেও মাইক যেন বন্ধ না হয় */
-    @JavascriptInterface
-    public void setCallActive(boolean on, String name) {
-        try {
-            if (on) {
-                if (ContextCompat.checkSelfPermission(act, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return;
-                Intent i = new Intent(act, CallService.class);
-                i.putExtra(CallService.EXTRA_NAME, name == null ? "" : name);
-                ContextCompat.startForegroundService(act, i);
-            } else {
-                act.stopService(new Intent(act, CallService.class));
-            }
-        } catch (Exception ignored) {}
-    }
 
     /** কল-সংক্রান্ত অনুমতিগুলো (Notification, লক-স্ক্রিন কল, ব্যাটারি) আবার দেখাতে */
     @JavascriptInterface
