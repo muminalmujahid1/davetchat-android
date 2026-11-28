@@ -1,0 +1,16 @@
+{
+  "name": "davetchat-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DavetChat Android অ্যাপ (Capacitor) — ইনকামিং কল Popup ও লক-স্ক্রিন কল",
+  "scripts": {
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "6.2.1",
+    "@capacitor/core": "6.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "6.2.1"
+  }
+}

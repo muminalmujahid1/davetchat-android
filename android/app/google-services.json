@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "315677520507",
+    "project_id": "mumin-messenger",
+    "storage_bucket": "mumin-messenger.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:315677520507:android:e6a36e361cf94c65a068de",
+        "android_client_info": {
+          "package_name": "com.davetchat.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBRl_LEtRK0TMx6iW-OG-pVvoE6uCFq8QM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

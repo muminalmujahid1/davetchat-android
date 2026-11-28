@@ -1,0 +1,21 @@
+{
+  "appId": "com.davetchat.app",
+  "appName": "DavetChat",
+  "webDir": "www",
+  "server": {
+    "url": "https://muminalmujahid1.github.io/mumin-messenger/",
+    "cleartext": false,
+    "androidScheme": "https",
+    "allowNavigation": [
+      "muminalmujahid1.github.io",
+      "*.firebaseapp.com",
+      "*.googleapis.com",
+      "*.gstatic.com",
+      "*.metered.live",
+      "*.metered.ca"
+    ]
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
