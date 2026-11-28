@@ -27,13 +27,15 @@ jobs:
         run: npx cap sync android
 
       - name: Decode signing key
-        run: echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > "$RUNNER_TEMP/davet.jks"
+        run: echo "${{ secrets.DAVET_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/davet.jks"
 
       - name: Build signed release APK
         working-directory: android
         env:
           KEYSTORE_PATH: ${{ runner.temp }}/davet.jks
-          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEYSTORE_PASS: ${{ secrets.DAVET_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.DAVET_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.DAVET_KEY_PASSWORD }}
           VERSION_CODE: ${{ github.run_number }}
         run: |
           chmod +x gradlew
