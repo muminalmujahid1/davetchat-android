@@ -3,7 +3,7 @@
 	"appName": "DavetChat",
 	"webDir": "www",
 	"server": {
-		"url": "https://muminalmujahid1.github.io/mumin-messenger/",
+		"url": "https://muminalmujahid1.github.io/DavetChat/",
 		"cleartext": false,
 		"androidScheme": "https",
 		"allowNavigation": [
