@@ -42,6 +42,50 @@ public class DavetNative {
         } catch (Exception ignored) {}
     }
 
+    /** ফোনের নিজস্ব শেয়ার মেনু (WhatsApp, Facebook, Messenger… ফোনে যা আছে সব) – শুধু লেখা/লিংক */
+    @JavascriptInterface
+    public void share(final String title, final String text, final String url) {
+        act.runOnUiThread(new Runnable() { @Override public void run() {
+            try {
+                String body = (text == null ? "" : text) + ((url == null || url.isEmpty()) ? "" : "\n" + url);
+                Intent i = new Intent(Intent.ACTION_SEND);
+                i.setType("text/plain");
+                i.putExtra(Intent.EXTRA_SUBJECT, title == null ? "" : title);
+                i.putExtra(Intent.EXTRA_TEXT, body);
+                Intent c = Intent.createChooser(i, title == null ? "শেয়ার করুন" : title);
+                c.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                act.startActivity(c);
+            } catch (Exception ignored) {}
+        } });
+    }
+
+    /** QR-এর ছবি (PNG, base64) শেয়ার – সাথে লেখা/লিংকও যায় */
+    @JavascriptInterface
+    public boolean shareImage(final String pngBase64, final String title, final String text) {
+        try {
+            byte[] bytes = android.util.Base64.decode(pngBase64, android.util.Base64.DEFAULT);
+            java.io.File dir = new java.io.File(act.getCacheDir(), "share");
+            if (!dir.exists()) dir.mkdirs();
+            final java.io.File f = new java.io.File(dir, "davetchat-qr.png");
+            java.io.FileOutputStream o = new java.io.FileOutputStream(f);
+            o.write(bytes); o.close();
+            final Uri uri = androidx.core.content.FileProvider.getUriForFile(act, act.getPackageName() + ".fileprovider", f);
+            act.runOnUiThread(new Runnable() { @Override public void run() {
+                try {
+                    Intent i = new Intent(Intent.ACTION_SEND);
+                    i.setType("image/png");
+                    i.putExtra(Intent.EXTRA_STREAM, uri);
+                    if (text != null && !text.isEmpty()) i.putExtra(Intent.EXTRA_TEXT, text);
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    Intent c = Intent.createChooser(i, title == null ? "শেয়ার করুন" : title);
+                    c.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    act.startActivity(c);
+                } catch (Exception ignored) {}
+            } });
+            return true;
+        } catch (Exception e) { return false; }
+    }
+
     @JavascriptInterface
     public void dismissCall(String id) { NotifHelper.cancelCall(act); }
 
